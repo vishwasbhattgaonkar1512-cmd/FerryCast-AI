@@ -4,6 +4,9 @@
 
 Developed for **Unified Mentor — Toronto Government Parks, Forestry & Recreation**.
 
+- **Live Application:** https://ferrycast-ai-d9ukrbr6mdwwcem8apvch6.streamlit.app/
+- **GitHub Repository:** https://github.com/vishwasbhattgaonkar1512-cmd/FerryCast-AI
+
 ---
 
 ## Overview
@@ -99,6 +102,26 @@ FerryCast-AI/
 
 ## Limitations
 
-- **No real-time operational feed:** Forecasts use the latest available historical observation as the forecast origin.
+- **No real-time operational feed:** Forecasts use the latest available historical observation (through December 21, 2025) as the forecast origin.
 - **No vessel capacity data:** Peak-demand alerts represent statistical percentiles from historical demand, not physical vessel capacity or safety limits.
 - **No external covariates:** Weather, holidays, and special events are not included in the source CSV.
+
+---
+
+## Application Screenshots
+
+### Application Home
+![Home](reports/screenshots/01_home.png)
+
+### Dashboard & Analytics
+![Executive Overview](reports/screenshots/02_executive_overview.png)
+![Historical Analytics](reports/screenshots/03_historical_analytics.png)
+
+### Forecasting & Model Evaluation
+![Demand Forecasting](reports/screenshots/04_demand_forecasting.png)
+![Model Comparison](reports/screenshots/05_model_comparison.png)
+
+### Decision Support & Uncertainty
+![Peak Demand Alerts](reports/screenshots/06_peak_demand_alerts.png)
+![Uncertainty Analysis](reports/screenshots/07_uncertainty_analysis.png)
+![Operational Insights](reports/screenshots/08_operational_insights.png)
