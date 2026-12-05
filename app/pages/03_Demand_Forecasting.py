@@ -11,7 +11,12 @@ if str(ROOT_DIR) not in sys.path:
 
 from app.components.charts import plot_forecast_with_interval
 from app.components.metric_cards import render_demand_badge
-from app.components.sidebar import load_featured_data, render_sidebar_brand
+from app.components.sidebar import (
+    get_cached_model_artifact,
+    get_cached_thresholds,
+    load_featured_data,
+    render_sidebar_brand,
+)
 from src.forecasting.forecast_engine import run_forecast
 
 st.set_page_config(page_title="Demand Forecasting | FerryCast-AI", page_icon="🔮", layout="wide")
@@ -35,7 +40,9 @@ else:
     recent_ts = df["Timestamp"].tail(500).tolist()
     origin_ts = st.selectbox("Select Historical Forecast Origin", options=recent_ts, index=len(recent_ts) - 10)
 
-fc = run_forecast(df, origin_ts, target_col, model_name, horizon)
+art = get_cached_model_artifact(model_name, target_col, horizon)
+thresh = get_cached_thresholds(target_col)
+fc = run_forecast(df, origin_ts, target_col, model_name, horizon, artifact=art, thresholds=thresh)
 
 m1, m2, m3, m4 = st.columns(4)
 m1.metric("Forecast Origin", str(fc["origin_timestamp"]))

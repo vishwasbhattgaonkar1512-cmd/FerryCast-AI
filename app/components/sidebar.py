@@ -7,6 +7,8 @@ import pandas as pd
 import streamlit as st
 
 from src.features.feature_engineering import engineer_features
+from src.forecasting.peak_detection import compute_demand_thresholds
+from src.models.model_predictor import load_model_artifact
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 
@@ -39,6 +41,18 @@ def load_uncertainty_results() -> pd.DataFrame:
 def load_best_models() -> dict:
     path = ROOT_DIR / "models" / "evaluation_results" / "best_models.json"
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+@st.cache_resource(show_spinner="Loading forecasting model...")
+def get_cached_model_artifact(model_name: str, target_col: str, horizon: str) -> dict:
+    return load_model_artifact(model_name, target_col, horizon)
+
+
+@st.cache_data
+def get_cached_thresholds(target_col: str) -> dict:
+    df = load_cleaned_data()
+    obs = df.loc[df["is_observed"] == 1, target_col]
+    return compute_demand_thresholds(obs)
 
 
 def render_sidebar_brand():

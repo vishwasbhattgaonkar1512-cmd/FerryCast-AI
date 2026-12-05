@@ -12,6 +12,8 @@ if str(ROOT_DIR) not in sys.path:
 from app.components.charts import plot_historical_series
 from app.components.metric_cards import render_demand_badge
 from app.components.sidebar import (
+    get_cached_model_artifact,
+    get_cached_thresholds,
     load_best_models,
     load_featured_data,
     render_sidebar_brand,
@@ -46,7 +48,9 @@ c6.metric("Avg Redemptions / Observed Interval", f"{obs['Redemption Count'].mean
 c7.metric("Selected H1 Sales Model", best_sales_model)
 
 try:
-    fc = run_forecast(df, latest_ts, "Sales Count", best_sales_model, "H1")
+    art = get_cached_model_artifact(best_sales_model, "Sales Count", "H1")
+    thresh = get_cached_thresholds("Sales Count")
+    fc = run_forecast(df, latest_ts, "Sales Count", best_sales_model, "H1", artifact=art, thresholds=thresh)
     c8.metric("Next 15-Min Sales Forecast", f"{fc['prediction']:.0f}")
     render_demand_badge(fc["alert"]["level"], fc["alert"]["color"], fc["alert"]["description"])
 except Exception as exc:

@@ -21,17 +21,21 @@ def run_forecast(
     model_name: str,
     horizon: str,
     models_dir: Path = None,
+    artifact: Dict[str, object] = None,
+    thresholds: Dict[str, float] = None,
 ) -> Dict[str, object]:
     """Run end-to-end forecast for a given origin timestamp, target, model, and horizon."""
     row = featured_df[featured_df["Timestamp"] == origin_timestamp]
     if row.empty:
         raise ValueError(f"Origin timestamp {origin_timestamp} not found in dataset.")
 
-    artifact = load_model_artifact(model_name, target_col, horizon, models_dir=models_dir)
+    if artifact is None:
+        artifact = load_model_artifact(model_name, target_col, horizon, models_dir=models_dir)
     pred_out = predict_from_features(artifact, row.iloc[[0]])
 
-    observed_series = featured_df.loc[featured_df["is_observed"] == 1, target_col]
-    thresholds = compute_demand_thresholds(observed_series)
+    if thresholds is None:
+        observed_series = featured_df.loc[featured_df["is_observed"] == 1, target_col]
+        thresholds = compute_demand_thresholds(observed_series)
     alert = classify_demand_level(pred_out["prediction"], thresholds)
 
     current_val = float(row.iloc[0][target_col])

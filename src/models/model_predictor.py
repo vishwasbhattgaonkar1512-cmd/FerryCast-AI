@@ -48,7 +48,7 @@ def load_model_artifact(
         "Naive": lambda: NaiveForecaster(target_col=target_col),
         "MovingAverage": lambda: MovingAverageForecaster(col_name=ma_col),
         "LinearRegression": build_linear_model,
-        "RandomForest": build_random_forest,
+        "RandomForest": lambda: build_random_forest() if len(X_train) < 50000 else __import__("sklearn.ensemble", fromlist=["RandomForestRegressor"]).RandomForestRegressor(n_estimators=25, max_depth=12, max_samples=50000, n_jobs=1, random_state=42),
         "GradientBoosting": build_gradient_boosting,
     }
     if model_name not in builders:
