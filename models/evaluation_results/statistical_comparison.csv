@@ -1,0 +1,17 @@
+Target,Horizon,Horizon_Minutes,Model,Window,MAE,RMSE,WAPE_pct,sMAPE_pct,MAPE_nonzero_pct,Forecast_Accuracy_pct
+Sales Count,H1,15,ARIMA,14d_train_7d_test,4.8216,9.6507,83.81,126.69,115.93,16.19
+Sales Count,H2,30,ARIMA,14d_train_7d_test,5.0899,9.933,88.34,128.86,118.82,11.66
+Sales Count,H3,60,ARIMA,14d_train_7d_test,5.2811,10.0107,91.41,130.57,126.18,8.59
+Sales Count,H4,120,ARIMA,14d_train_7d_test,5.7369,10.4195,98.71,131.86,132.43,1.29
+Sales Count,H1,15,SARIMA,14d_train_7d_test,4.3622,9.2926,75.83,127.65,116.07,24.17
+Sales Count,H2,30,SARIMA,14d_train_7d_test,4.706,10.1538,81.68,129.12,107.48,18.32
+Sales Count,H3,60,SARIMA,14d_train_7d_test,4.9275,10.2466,85.29,134.24,126.01,14.71
+Sales Count,H4,120,SARIMA,14d_train_7d_test,5.2861,10.5196,90.95,137.65,136.15,9.05
+Redemption Count,H1,15,ARIMA,14d_train_7d_test,5.1416,9.6557,76.29,119.09,133.72,23.71
+Redemption Count,H2,30,ARIMA,14d_train_7d_test,5.8198,10.2741,86.22,124.33,148.29,13.78
+Redemption Count,H3,60,ARIMA,14d_train_7d_test,5.8889,10.3271,86.99,124.0,145.64,13.01
+Redemption Count,H4,120,ARIMA,14d_train_7d_test,6.2232,10.5962,91.38,125.49,152.1,8.62
+Redemption Count,H1,15,SARIMA,14d_train_7d_test,4.0293,8.1891,59.79,113.67,98.63,40.21
+Redemption Count,H2,30,SARIMA,14d_train_7d_test,5.2186,10.2046,77.32,122.88,137.61,22.68
+Redemption Count,H3,60,SARIMA,14d_train_7d_test,5.4136,10.3221,79.97,126.35,135.74,20.03
+Redemption Count,H4,120,SARIMA,14d_train_7d_test,5.7529,10.7296,84.47,130.74,149.25,15.53

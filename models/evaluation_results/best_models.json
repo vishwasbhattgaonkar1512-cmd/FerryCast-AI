@@ -1,0 +1,50 @@
+{
+  "sales_H1": {
+    "target": "Sales Count",
+    "horizon": "H1",
+    "best_model": "GradientBoosting",
+    "best_mae": 12.8473
+  },
+  "sales_H2": {
+    "target": "Sales Count",
+    "horizon": "H2",
+    "best_model": "GradientBoosting",
+    "best_mae": 13.0825
+  },
+  "sales_H3": {
+    "target": "Sales Count",
+    "horizon": "H3",
+    "best_model": "GradientBoosting",
+    "best_mae": 13.4737
+  },
+  "sales_H4": {
+    "target": "Sales Count",
+    "horizon": "H4",
+    "best_model": "GradientBoosting",
+    "best_mae": 14.3277
+  },
+  "redemption_H1": {
+    "target": "Redemption Count",
+    "horizon": "H1",
+    "best_model": "RandomForest",
+    "best_mae": 12.7974
+  },
+  "redemption_H2": {
+    "target": "Redemption Count",
+    "horizon": "H2",
+    "best_model": "RandomForest",
+    "best_mae": 13.0871
+  },
+  "redemption_H3": {
+    "target": "Redemption Count",
+    "horizon": "H3",
+    "best_model": "RandomForest",
+    "best_mae": 13.5086
+  },
+  "redemption_H4": {
+    "target": "Redemption Count",
+    "horizon": "H4",
+    "best_model": "RandomForest",
+    "best_mae": 14.2915
+  }
+}

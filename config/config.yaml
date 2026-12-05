@@ -1,0 +1,40 @@
+# FerryCast-AI Configuration
+
+project:
+  name: "FerryCast-AI"
+  title: "Short-Term Ferry Ticket Demand Forecasting & Predictive Decision Support System"
+  organization: "Unified Mentor — Toronto Government Parks, Forestry & Recreation"
+
+paths:
+  raw_data: "data/raw/Toronto Island Ferry Tickets.csv"
+  cleaned_data: "data/processed/cleaned_dataset.csv"
+  quality_report_json: "data/processed/quality_report.json"
+  quality_report_md: "reports/data_quality_report.md"
+  models_dir: "models/trained"
+  evaluation_dir: "models/evaluation_results"
+
+data:
+  timestamp_col: "Timestamp"
+  sales_col: "Sales Count"
+  redemption_col: "Redemption Count"
+  id_col: "_id"
+  frequency: "15min"
+
+forecasting:
+  horizons:
+    H1: 1   # 15 minutes
+    H2: 2   # 30 minutes
+    H3: 4   # 1 hour
+    H4: 8   # 2 hours
+  targets:
+    - "Sales Count"
+    - "Redemption Count"
+  lags: [1, 2, 4, 8]
+  rolling_windows: [4, 8, 12]
+  interval_level: 0.90
+
+alerts:
+  normal_percentile: 75
+  elevated_percentile: 90
+  high_percentile: 95
+  critical_percentile: 99
