@@ -1,270 +1,376 @@
-# FerryCast-AI: A Multi-Horizon Time-Series Forecasting and Uncertainty-Aware Decision Support Framework for Ferry Ticket Demand
+# FerryCast-AI: Short-Term Ferry Ticket Demand Forecasting & Predictive Decision Support System
 
-**Author:** Vishwas Bhattgaonkar  
-**Project Context:** Unified Mentor — Toronto Government Parks, Forestry & Recreation  
-**Repository:** https://github.com/vishwasbhattgaonkar1512-cmd/FerryCast-AI  
-**Date:** December 2025  
+**Prepared by:** Vishwas Bhattgaonkar  
+**Academic Background:** B.E. Computer Science and Engineering – Artificial Intelligence and Machine Learning  
+**Project Organization:** Unified Mentor  
+**Domain:** Artificial Intelligence, Machine Learning, Time-Series Forecasting, Data Analytics, and Predictive Decision Support  
 
 ---
 
 ## Abstract
 
-Short-term passenger demand forecasting is essential for anticipatory terminal operations, queue management, and safety preparedness in urban ferry networks. Traditional ticket reporting systems provide retrospective summaries of ridership but lack forward-looking visibility into near-term demand surges and quantitative estimates of forecast uncertainty. This paper presents **FerryCast-AI**, an end-to-end, uncertainty-aware multi-horizon forecasting and decision-support framework developed for Toronto Island Park ferry operations. Using 261,538 observed 15-minute ticket records spanning May 1, 2015 to December 21, 2025—regularized onto a 373,189-interval chronological grid—the framework independently forecasts two operational targets (**Sales Count** and **Redemption Count**) across four short-term horizons: 15 minutes ($H_1$), 30 minutes ($H_2$), 1 hour ($H_3$), and 2 hours ($H_4$). Strictly causal lag, rolling-window, cyclical temporal, and cross-target features are engineered to prevent future-data leakage. Five model families—Naïve, Moving Average, Ridge Linear Regression, Random Forest, and Histogram-based Gradient Boosting—are trained chronologically on pre-2024 data, calibrated on 2024 residuals, and evaluated out-of-sample on full-year 2025 data. Experimental results demonstrate that `HistGradientBoostingRegressor` achieves the lowest Mean Absolute Error (MAE) for Sales Count across all horizons (`12.85` at $H_1$ to `14.33` at $H_4$), reducing 2-hour MAE by 45.1% relative to the Naïve baseline (`26.12`), while `RandomForestRegressor` achieves the lowest MAE for Redemption Count (`12.80` at $H_1$ to `14.29` at $H_4$). Residual-quantile 90% prediction intervals achieve `89.42%–89.57%` empirical coverage for Sales Count and `88.67%–88.96%` for Redemption Count on 2025 test data. Additionally, `ARIMA(2,0,2)` and `SARIMA(1,0,1)(1,0,0,96)` are evaluated on a separate 14-day training / 7-day January 2025 test window, and expanding-window rolling-origin validation across all four 2025 quarters confirms seasonal robustness. Key limitations include the absence of a live telemetry feed, external weather/event covariates, physical vessel capacity limits, and `Prophet` (unimplemented due to Windows `cmdstanpy`/C++ toolchain constraints).
+Short-term passenger demand forecasting is essential for efficient ferry terminal operations, staffing, and queue management. Ferry ticket demand exhibits strong intraday seasonality, day-of-week variations, and sudden seasonal surges that make static scheduling insufficient. This paper presents **FerryCast-AI**, an end-to-end machine learning and statistical forecasting system designed to predict short-term ferry ticket demand at 15-minute intervals. Using historical transaction data spanning May 1, 2015, to December 21, 2025 (`261,538` observed records regularized into `373,189` uniform 15-minute intervals), the system forecasts two operational targets—**Sales Count** and **Redemption Count**—across four short-term horizons: **15 minutes (H1)**, **30 minutes (H2)**, **1 hour (H3)**, and **2 hours (H4)**.
 
-**Keywords:** Time-Series Forecasting, Ferry Ticket Demand, Multi-Horizon Prediction, Gradient Boosting, Random Forest, Prediction Intervals, Decision Support Systems.
+To prevent data leakage, the dataset is split strictly chronologically: training data prior to January 1, 2024; calibration data for calendar year 2024; and held-out testing data for calendar year 2025. Leakage-free lag features (`1, 2, 4, 8`), rolling window statistics (`4, 8, 12` intervals), and cyclical temporal features are engineered for supervised learning. Seven models are evaluated: Naïve Forecasting, Moving Average, Linear Regression, Random Forest, Gradient Boosting, ARIMA(2,0,2), and SARIMA(1,0,1)(1,0,0,96). On the full 2025 test set, **Gradient Boosting** achieves the lowest Mean Absolute Error (MAE) for **Sales Count** (`12.85` at H1 to `14.33` at H4), while **Random Forest** achieves the lowest MAE for **Redemption Count** (`12.80` at H1 to `14.29` at H4). Empirical 90% prediction intervals calibrated on 2024 residuals achieve **89.42%–89.57%** test-period coverage for Sales Count and **88.67%–88.96%** for Redemption Count. Finally, an interactive 7-page Streamlit dashboard translates forecasts, uncertainty bounds, and percentile-based peak alerts into actionable operational insights.
 
----
-
-## Table of Contents
-
-1. Introduction  
-2. Problem Statement and Objectives  
-3. Related Work  
-4. Dataset Description  
-5. Data Preprocessing  
-6. Exploratory Data Analysis  
-7. Feature Engineering  
-8. Proposed System Architecture  
-9. Forecasting Methodology  
-10. Experimental Design  
-11. Evaluation Metrics  
-12. Results and Discussion  
-13. Uncertainty Quantification  
-14. Peak-Demand Detection and Operational Decision Support  
-15. Streamlit Dashboard Implementation  
-16. Limitations  
-17. Future Scope  
-18. Conclusion  
-19. References  
-20. Appendix  
+**Keywords:** Time-Series Forecasting, Machine Learning, Ferry Demand Prediction, Random Forest, Gradient Boosting, SARIMA, Predictive Analytics, Demand Forecasting, Streamlit, Decision Support System.
 
 ---
 
 ## 1. Introduction
 
-Public ferry services connecting urban centers to recreational islands experience pronounced temporal variability driven by commuting schedules, weekend leisure travel, and seasonal tourism. For Toronto Island Park ferry operations, terminal staff and operational supervisors must manage ticket sales, boarding queues, and crowd safety under rapidly changing demand conditions. Retrospective analytics—such as daily or monthly ridership summaries—explain what has already occurred but cannot alert operators to an impending surge 15 to 120 minutes in advance.
+Public waterborne transit and ferry services experience highly dynamic passenger demand. Unlike fixed-capacity commuter rail with steady weekday peaks, island and recreational ferry services are influenced by tourism, weekend leisure travel, seasonal weather, and intraday departure schedules. When ticket sales or boarding redemptions surge unexpectedly, terminals face ticket-booth congestion, long boarding queues, and strained staff allocation. Conversely, over-staffing during quiet off-peak periods wastes operational resources.
 
-Multi-horizon short-term forecasting addresses this operational gap by translating recent ticketing telemetry into actionable near-term projections. However, point forecasts alone are insufficient for operational decision-making: a predicted count of 50 tickets carries very different operational implications if the 90% prediction interval is $[40, 60]$ versus $[0, 120]$. Uncertainty-aware forecasting pairs point estimates with calibrated prediction intervals, enabling operators to distinguish routine demand from high-variance regimes.
+Historical ticket transaction logs provide a rich empirical record of past demand behavior. By analyzing patterns across 15-minute intervals, machine learning models can learn how recent sales momentum, time of day, and day of week relate to near-term future demand. Short-term forecasts—spanning 15 minutes to 2 hours ahead—are particularly valuable because they align directly with real-time operational decisions such as opening additional ticket counters, deploying boarding staff, or preparing overflow queue lanes.
 
-**FerryCast-AI** integrates data validation, leakage-free feature engineering, multi-horizon machine learning and statistical models, empirical uncertainty quantification, statistical peak-demand detection, and a seven-page interactive Streamlit decision-support dashboard.
-
----
-
-## 2. Problem Statement and Objectives
-
-Let $y_t^{(s)} \in \mathbb{Z}_{\ge 0}$ denote **Sales Count** and $y_t^{(r)} \in \mathbb{Z}_{\ge 0}$ denote **Redemption Count** at 15-minute interval $t$. Given historical observations $\mathcal{H}_t = \{y_{\tau}^{(s)}, y_{\tau}^{(r)}, \mathbf{x}_{\tau}\}_{\tau \le t}$ available at forecast origin $t$, the forecasting task is to estimate:
-
-$$\hat{y}_{t+h \mid t}^{(m)} = f_{m, h}(\mathbf{z}_t), \quad m \in \{s, r\}, \quad h \in \{1, 2, 4, 8\}$$
-
-where $h \in \{1, 2, 4, 8\}$ corresponds to horizons $H_1$ (15 min), $H_2$ (30 min), $H_3$ (1 hour), and $H_4$ (2 hours).
-
-The primary objectives are:
-1. Audit and regularize 10+ years of 15-minute ferry ticket data while preserving the distinction between observed and non-operating intervals.
-2. Engineer strictly causal lag, rolling, and cyclical temporal features without target or future-data leakage.
-3. Train, calibrate, and evaluate baseline, machine learning, and statistical models under chronological validation.
-4. Quantify prediction uncertainty via 90% residual-quantile prediction intervals and validate empirical coverage.
-5. Deliver statistical peak-demand alerts and conditional decision-support recommendations in a reproducible Streamlit application.
+**FerryCast-AI** was developed under the **Unified Mentor** internship program to provide a complete, reproducible, and interpretable short-term forecasting pipeline and interactive decision-support dashboard.
 
 ---
 
-## 3. Related Work
+## 2. Problem Statement
 
-Short-term transit demand forecasting has been extensively studied using both classical statistical models and machine learning ensembles. Box et al. [2] formalized autoregressive integrated moving average (ARIMA) and seasonal ARIMA (SARIMA) models for capturing autocorrelation and periodic seasonality in univariate time series. Hyndman and Athanasopoulos [7] provide a comprehensive treatment of forecast evaluation, emphasizing scale-independent and percentage-error pitfalls when series contain zeros.
+Ferry terminal operators face three interconnected operational challenges:
 
-For tabular time-series regression with nonlinear interactions, ensemble tree methods—specifically Random Forests [3] and Gradient Boosting Machines [4]—have demonstrated strong accuracy and robustness to heavy-tailed distributions, implemented efficiently in Scikit-learn [5]. For uncertainty quantification, Vovk et al. [8] established conformal and residual-based prediction intervals, which construct distribution-free empirical bounds from out-of-sample calibration residuals without assuming Gaussianity. **FerryCast-AI** builds on these foundations by combining causal lag/rolling feature engineering with histogram-based gradient boosting, random forests, and split-conformal/residual-quantile intervals tailored to zero-inflated 15-minute ferry ticket counts.
+1. **Unpredictable Ticket Sales:** Sudden spikes in ticket purchases can overwhelm point-of-sale counters within a single 15-to-30-minute window.
+2. **Variations in Ticket Redemption:** Ticket redemptions (actual boarding) often lag behind sales or cluster around specific departure times, creating distinct gate-congestion patterns.
+3. **Lack of Short-Term Foresight:** Without quantitative forecasts across **15-minute (H1)**, **30-minute (H2)**, **1-hour (H3)**, and **2-hour (H4)** horizons, operational planning remains reactive rather than proactive.
 
----
-
-## 4. Dataset Description
-
-The source dataset is `Toronto Island Ferry Tickets.csv` [1], containing 15-minute interval ticket counts for Toronto Island Park ferries.
-
-| Metric | Value |
-|---|---|
-| Raw Observed Records | 261,538 |
-| Regularized 15-Min Intervals | 373,189 |
-| Missing / Reconstructed Intervals | 111,651 (29.92%) |
-| Date Range | `2015-05-01 13:30:00` to `2025-12-21 22:30:00` |
-| Missing Values (Nulls) | 0 |
-| Duplicate Timestamps | 0 |
-| Negative Values | 0 |
-| Sales Count Mean / Std / Max | 49.60 / 99.86 / 7,229 |
-| Redemption Count Mean / Std / Max | 48.89 / 104.55 / 7,216 |
-
-*Table 1: Dataset summary and data quality statistics from `data/processed/quality_report.json`.*
+FerryCast-AI addresses this gap by forecasting both **Sales Count** and **Redemption Count** across all four horizons, accompanied by calibrated uncertainty intervals and peak-demand alerts.
 
 ---
 
-## 5. Data Preprocessing
+## 3. Project Objectives
 
-In the raw dataset, **0 records (0.00%)** have both `Sales Count == 0` and `Redemption Count == 0`. Whenever an interval had zero sales and zero redemptions (e.g., overnight non-operating hours or off-season closures), no row was emitted.
-
-To enable valid lag and rolling-window operations, `src/data/data_cleaning.py` performs:
-1. Datetime parsing and chronological sorting.
-2. Defensive duplicate-timestamp aggregation (summing counts if duplicates occur).
-3. Non-negativity clamping ($\max(0, y)$).
-4. Reindexing onto a complete 15-minute grid (`373,189` rows) with an explicit `is_observed` indicator (`1` for originally recorded intervals, `0` for reconstructed zero-activity/non-operating intervals).
-
----
-
-## 6. Exploratory Data Analysis
-
-- **Zero-Inflation:** Within the 261,538 observed rows, `Sales Count == 0` occurs in 20,548 rows (7.86%) and `Redemption Count == 0` occurs in 27,830 rows (10.64%).
-- **Heavy-Tailed Peaks:** The 99th percentiles are 458 (Sales) and 508 (Redemption), while the maximums reach 7,229 (Sales) and 7,216 (Redemption) at `2023-08-15 20:15:00`. These extreme spikes were retained as genuine high-volume stress events.
+1. **Analyze Historical Data:** Inspect over 10 years of ferry ticket transaction records for completeness, seasonality, and anomalies.
+2. **Regularize Time Series:** Construct a uniform 15-minute time-series dataset without gaps or duplicate timestamps.
+3. **Perform Exploratory Data Analysis (EDA):** Quantify distributions, hourly/daily patterns, zero-demand intervals, and missing-interval behavior.
+4. **Engineer Leakage-Free Features:** Create lag, rolling, and temporal features strictly from past and current observations.
+5. **Implement & Benchmark Models:** Train and evaluate baseline heuristics, linear models, tree ensembles, and statistical time-series models.
+6. **Quantify Forecast Uncertainty:** Construct empirical 90% prediction intervals using out-of-sample calibration residuals.
+7. **Build an Interactive Dashboard:** Deliver a 7-page Streamlit application for forecasting, model comparison, peak alerts, and operational insights.
 
 ---
 
-## 7. Feature Engineering
+## 4. Literature Review and Background
 
-All features at forecast origin $t$ in `src/features/feature_engineering.py` use only information available at or before $t$:
-- **Lag Features:** $y_{t-k}$ for $k \in \{1, 2, 4, 8\}$ (15m, 30m, 1h, 2h prior) for both targets.
-- **Rolling Statistics:** Rolling `mean`, `std`, `max`, and `min` over windows $w \in \{4, 8, 12\}$ (1h, 2h, 3h).
-- **Temporal & Cyclical Features:** `hour`, `minute`, `day_of_week`, `day`, `month`, `quarter`, `is_weekend`, `day_of_year`, plus $\sin/\cos$ encodings of fractional hour and day of week.
-- **Cross-Target Features:** `sales_minus_redemp` and `(Sales + 1) / (Redemption + 1)` at origin $t$.
+Time-series forecasting has evolved from classical statistical methods to modern machine learning ensembles [2], [7].
+
+- **Naïve & Moving Average Baselines:** Simple persistence and rolling-mean baselines establish minimum performance benchmarks for short-term demand [7].
+- **Linear Regression:** Models linear relationships between lagged/temporal features and future demand, offering fast training and interpretability.
+- **Random Forest:** Proposed by Breiman [3], Random Forest aggregates an ensemble of decorrelated decision trees trained on bootstrapped samples, reducing variance and capturing non-linear interactions.
+- **Gradient Boosting:** Introduced by Friedman [4], Gradient Boosting builds trees sequentially, where each new tree fits the negative gradient (residual errors) of the loss function, often achieving strong accuracy on tabular time-series features.
+- **ARIMA & SARIMA:** Box-Jenkins Autoregressive Integrated Moving Average (ARIMA) and Seasonal ARIMA (SARIMA) models [2] explicitly model autocorrelation and periodic seasonality in univariate series.
+- **Prediction Intervals:** Conformal and residual-quantile methods [8] provide distribution-free, empirical uncertainty bounds around point predictions.
+
+In FerryCast-AI, these established concepts are implemented using Scikit-learn [5] and Statsmodels [6] on a unified 15-minute ferry dataset.
 
 ---
 
-## 8. Proposed System Architecture
+## 5. Dataset Description
+
+The dataset (`data/raw/Toronto Island Ferry Tickets.csv`) originates from City of Toronto Open Data [1] and covers **May 1, 2015, 13:30:00** to **December 21, 2025, 22:30:00**.
+
+- **Original Observed Records:** `261,538` rows, `4` columns (`_id`, `Timestamp`, `Redemption Count`, `Sales Count`), `0` missing values, `0` duplicate timestamps.
+- **Regularized Time-Series Dataset:** `373,189` uniform 15-minute intervals. The `111,651` unobserved intervals (`29.92%`)—occurring predominantly during overnight non-operating hours—were filled with `0`.
+
+| Metric / Field | Description | Observed Value |
+| :--- | :--- | :--- |
+| **Time Span** | Start to end timestamp | `2015-05-01 13:30` to `2025-12-21 22:30` |
+| **Observed Rows** | Raw transaction intervals | `261,538` |
+| **Regularized Rows** | Continuous 15-min grid | `373,189` |
+| **Sales Count (Observed)** | Mean / Median / Max | `49.60` / `13.0` / `7,229.0` |
+| **Redemption Count (Observed)** | Mean / Median / Max | `48.89` / `11.0` / `7,216.0` |
+
+*Table 1: Dataset Summary & Data Quality (`data/processed/quality_report.json`).*
+
+---
+
+## 6. Exploratory Data Analysis (EDA)
+
+Exploratory analysis was conducted on `data/processed/cleaned_dataset.csv` and `data/processed/quality_report.json`.
+
+![Figure 1: Historical Sales Count Trend](figures/fig01_historical_sales_trend.png)
+*Figure 1: Monthly mean Sales Count from 2015 to 2025, showing strong annual summer peaks and winter troughs, as well as the 2020–2021 pandemic dip.*
+
+![Figure 2: Historical Redemption Count Trend](figures/fig02_historical_redemption_trend.png)
+*Figure 2: Monthly mean Redemption Count from 2015 to 2025, closely mirroring Sales Count seasonality.*
+
+![Figure 3: Target Variable Distributions](figures/fig03_demand_distributions.png)
+*Figure 3: Log10-transformed distributions of non-zero Sales Count and Redemption Count across 15-minute intervals, illustrating right-skewed demand with occasional high-volume surges.*
+
+![Figure 4: Hourly and Day-of-Week Patterns](figures/fig04_hourly_daily_patterns.png)
+*Figure 4: Average demand by hour of day (left) peaking between 10:00 and 17:00, and by day of week (right) showing elevated weekend leisure demand.*
+
+![Figure 5: Observed vs Missing Intervals by Hour](figures/fig05_missing_intervals_by_hour.png)
+*Figure 5: Distribution of observed versus missing 15-minute intervals by hour of day, confirming that missing intervals occur overwhelmingly during overnight hours (00:00–05:00).*
+
+---
+
+## 7. Data Preprocessing
+
+The preprocessing pipeline (`src/data/data_loader.py`, `src/data/data_cleaning.py`, `src/data/data_validation.py`) executes the following steps:
+
+1. **Data Loading & Schema Validation:** Reads the raw CSV and verifies required columns (`_id`, `Timestamp`, `Sales Count`, `Redemption Count`).
+2. **Timestamp Conversion & Sorting:** Parses `Timestamp` to `datetime64` and sorts chronologically.
+3. **15-Minute Regularization:** Reindexes onto a continuous `15min` grid and fills missing intervals with `0`.
+4. **Chronological Data Splitting:**
+   - **Training Set:** `Timestamp < 2024-01-01`
+   - **Calibration Set:** `2024-01-01 <= Timestamp < 2025-01-01` (used for residual-based prediction intervals)
+   - **Testing Set:** `Timestamp >= 2025-01-01` (held-out out-of-sample evaluation)
+
+Chronological splitting is essential in time-series forecasting because random shuffling leaks future demand patterns into training, artificially inflating accuracy.
+
+---
+
+## 8. Feature Engineering
+
+Implemented in `src/features/feature_engineering.py`, all features are computed strictly from past and current observations ($t, t-1, \dots$) to prevent future data leakage:
+
+- **Lag Features:** $y_{t-1}$ (15 min), $y_{t-2}$ (30 min), $y_{t-4}$ (1 hr), and $y_{t-8}$ (2 hr) for both Sales Count and Redemption Count.
+- **Rolling Window Statistics:** Rolling mean and rolling standard deviation over windows $w \in \{4, 8, 12\}$ intervals (1 hr, 2 hr, 3 hr):
+  $$\mu_{t,w} = \frac{1}{w}\sum_{k=0}^{w-1} y_{t-k}, \quad \sigma_{t,w} = \sqrt{\frac{1}{w}\sum_{k=0}^{w-1}(y_{t-k} - \mu_{t,w})^2}$$
+- **Temporal Features:** Hour of day, day of week, month, weekend indicator, and cyclical sine/cosine encodings of hour and day.
+
+---
+
+## 9. System Architecture and Methodology
 
 ```mermaid
 flowchart LR
-    A["Raw CSV (261,538 rows)"] --> B["Data Validation & Cleaning (373,189 15-min rows)"]
-    B --> C["Causal Feature Engineering (49 features)"]
-    C --> D["Chronological Split: Train (<2024) | Cal (2024) | Test (2025)"]
-    D --> E["Model Training (5 Families x 2 Targets x 4 Horizons)"]
-    E --> F["2024 Residual Calibration (90% Intervals)"]
-    F --> G["Out-of-Sample Evaluation & Rolling Validation"]
-    G --> H["7-Page Streamlit Decision Support Dashboard"]
+    A["Historical Dataset<br/>(2015–2025)"] --> B["Data Inspection &<br/>15-min Regularization"]
+    B --> C["Feature Engineering<br/>(Lags, Rolling, Time)"]
+    C --> D["Chronological Split<br/>(Train / Calibrate 2024 / Test 2025)"]
+    D --> E["Model Training<br/>(7 Models × 2 Targets × 4 Horizons)"]
+    E --> F["Model Evaluation &<br/>Best Model Selection"]
+    F --> G["Forecasting Engine<br/>(src/forecasting/)"]
+    D --> H["Residual Calibration<br/>(90% Prediction Intervals)"]
+    H --> G
+    G --> I["Streamlit Dashboard<br/>(7 Interactive Pages)"]
+    I --> J["Peak Alerts &<br/>Operational Insights"]
 ```
-*Figure 1: End-to-end FerryCast-AI forecasting and decision-support pipeline.*
+*Figure 11 (Architecture): End-to-end FerryCast-AI pipeline from raw data ingestion to interactive decision support.*
 
 ---
 
-## 9. Forecasting Methodology
+## 10. Forecasting Models
 
-Five model families are trained independently for each target and horizon (40 `.joblib` artifacts):
-1. **Naïve (`NaiveForecaster`):** $\hat{y}_{t+h \mid t} = y_t$.
-2. **Moving Average (`MovingAverageForecaster`):** 4-interval rolling mean at origin $t$.
-3. **Linear Regression:** `StandardScaler` + `Ridge(alpha=1.0)`.
-4. **Random Forest:** `RandomForestRegressor(n_estimators=80, max_depth=14, min_samples_leaf=5)`.
-5. **Gradient Boosting:** `HistGradientBoostingRegressor(max_iter=150, max_depth=8, learning_rate=0.08, min_samples_leaf=20)`.
+FerryCast-AI implements seven models across two families:
 
-Additionally, `ARIMA(2,0,2)` and `SARIMA(1,0,1)(1,0,0,96)` are implemented in `src/models/statistical_models.py` using `statsmodels` [6]. `Prophet` and `XGBoost` are **not** implemented in the codebase.
+- **Naïve Forecasting (`Naive`):** Predicts $\hat{y}_{t+h} = y_t$.
+- **Moving Average (`MovingAverage`):** Predicts $\hat{y}_{t+h} = \frac{1}{w}\sum_{k=0}^{w-1} y_{t-k}$.
+- **Linear Regression (`LinearRegression`):** Ordinary least squares regression on engineered lag, rolling, and temporal features.
+- **Random Forest (`RandomForest`):** Ensemble of decision trees trained on bootstrapped samples [3].
+- **Gradient Boosting (`GradientBoosting`):** Sequential additive tree ensemble minimizing squared error [4].
+- **ARIMA(2,0,2):** Autoregressive Integrated Moving Average model [2], [6].
+- **SARIMA(1,0,1)(1,0,0,96):** Seasonal ARIMA with daily 15-minute period $s = 96$ ($24 \times 4$).
 
----
-
-## 10. Experimental Design
-
-- **Holdout Split:** Train (`2015-05-01` to `2023-12-31`), Calibration (`2024-01-01` to `2024-12-31`), Test (`2025-01-01` to `2025-12-21`). No random shuffling is used.
-- **Rolling-Origin Validation:** Expanding-window validation across `2025-Q1`, `2025-Q2`, `2025-Q3`, and `2025-Q4` using `HistGradientBoostingRegressor` (`models/evaluation_results/rolling_validation.csv`).
-- **Statistical Model Window:** `ARIMA` and `SARIMA` were evaluated on a separate 14-day training / 7-day January 2025 test window (`models/evaluation_results/statistical_comparison.csv`) and are **not** directly compared against full-year 2025 ML results.
+*(Note: Prophet and XGBoost are not implemented in this project.)*
 
 ---
 
-## 11. Evaluation Metrics
+## 11. Multi-Horizon Forecasting
 
-- **MAE:** $\frac{1}{N}\sum_{i=1}^N |y_i - \hat{y}_i|$
-- **RMSE:** $\sqrt{\frac{1}{N}\sum_{i=1}^N (y_i - \hat{y}_i)^2}$
-- **WAPE (%):** $\frac{\sum |y_i - \hat{y}_i|}{\sum |y_i|} \times 100$
-- **Forecast Accuracy (%):** $\max(0, 100 - \text{WAPE})$ (project-defined WAPE-derived indicator).
-- **Error Drift:** $\text{MAE}_{H_4} - \text{MAE}_{H_1}$.
-- **Peak Miss Rate (%):** Fraction of actual peaks ($\ge$ 95th training percentile) where $\hat{y}_i < \text{threshold}$.
-- **Prediction Interval Width:** $\text{Upper Bound} - \text{Lower Bound}$.
+| Horizon Code | Lead Time | Steps Ahead ($15\text{ min/step}$) | Operational Use Case |
+| :---: | :---: | :---: | :--- |
+| **H1** | 15 minutes | 1 step | Immediate booth & gate staffing |
+| **H2** | 30 minutes | 2 steps | Short-term queue lane opening |
+| **H3** | 1 hour | 4 steps | Shift break & counter scheduling |
+| **H4** | 2 hours | 8 steps | Near-term terminal capacity planning |
 
----
-
-## 12. Results and Discussion
-
-### 12.1 Sales Count (2025 Full-Year Out-of-Sample Test)
-
-| Horizon | Model | MAE | RMSE | WAPE (%) | Forecast Accuracy (%) | Peak Miss Rate (%) |
-|---|---|---:|---:|---:|---:|---:|
-| H1 (15m) | Naive | 16.32 | 67.56 | 36.89 | 63.11 | 19.05 |
-| H1 (15m) | **GradientBoosting** | **12.85** | **49.21** | **29.04** | **70.96** | **16.42** |
-| H2 (30m) | **GradientBoosting** | **13.08** | **49.46** | **29.57** | **70.43** | **17.91** |
-| H3 (60m) | **GradientBoosting** | **13.47** | **49.93** | **30.45** | **69.55** | **19.13** |
-| H4 (120m) | Naive | 26.12 | 78.46 | 59.04 | 40.96 | 34.57 |
-| H4 (120m) | **GradientBoosting** | **14.33** | **50.86** | **32.38** | **67.62** | 22.89 |
-
-*Table 2: Sales Count out-of-sample performance (`models/evaluation_results/model_comparison.csv`).*
-
-### 12.2 Redemption Count (2025 Full-Year Out-of-Sample Test)
-
-| Horizon | Model | MAE | RMSE | WAPE (%) | Forecast Accuracy (%) | Peak Miss Rate (%) |
-|---|---|---:|---:|---:|---:|---:|
-| H1 (15m) | Naive | 17.38 | 68.94 | 38.99 | 61.01 | 18.24 |
-| H1 (15m) | **RandomForest** | **12.80** | 49.98 | **28.70** | **71.30** | 15.81 |
-| H2 (30m) | **RandomForest** | **13.09** | 50.48 | **29.35** | **70.65** | **16.93** |
-| H3 (60m) | **RandomForest** | **13.51** | 50.96 | **30.30** | **69.70** | 18.92 |
-| H4 (120m) | Naive | 27.54 | 83.42 | 61.78 | 38.22 | 34.13 |
-| H4 (120m) | **RandomForest** | **14.29** | 52.01 | **32.05** | **67.95** | **20.40** |
-
-*Table 3: Redemption Count out-of-sample performance (`models/evaluation_results/model_comparison.csv`).*
-
-### 12.3 Statistical Models (Separate 7-Day Jan 2025 Window)
-
-On the 14-day train / 7-day January 2025 test window, `SARIMA(1,0,1)(1,0,0,96)` outperformed `ARIMA(2,0,2)` across all horizons (`Sales H1 MAE`: `4.36` vs. `4.82`; `Redemption H1 MAE`: `4.03` vs. `5.14`).
-
-### 12.4 Rolling-Origin Validation (2025 Q1–Q4, GradientBoosting)
-
-Across 32 quarterly folds, `Sales Count` H1 `MAE` ranged from `5.15` (Q1 winter) to `23.26` (Q3 peak summer), with `WAPE` improving to `22.37%` in Q3 due to higher ridership volume.
+Forecasting error generally increases from H1 to H4 because uncertainty compounds over longer lead times.
 
 ---
 
-## 13. Uncertainty Quantification
+## 12. Model Training and Experimental Setup
 
-Using 2024 calibration residuals $e_i = y_i - \hat{y}_i$, empirical 5th and 95th quantiles $(q_{\text{low}}, q_{\text{high}})$ form 90% prediction intervals $[\max(0, \hat{y} + q_{\text{low}}), \max(0, \hat{y} + q_{\text{high}})]$. On 2025 test data, `GradientBoosting` achieved **89.42%–89.57%** empirical coverage for Sales Count, and `RandomForest` achieved **88.67%–88.96%** coverage for Redemption Count.
-
----
-
-## 14. Peak-Demand Detection and Operational Decision Support
-
-Historical 75th, 90th, and 95th percentiles classify forecasts into `Normal`, `Elevated`, `High`, and `Critical` statistical demand. These thresholds are **statistical indicators**, not verified vessel capacity or safety limits.
+Each ML/baseline model is trained separately for each `(Target, Horizon)` pair (5 models $\times$ 2 targets $\times$ 4 horizons = 40 serialized `.joblib` artifacts in `models/trained/`). Models are trained on `< 2024-01-01`, calibrated on `2024`, and evaluated on `2025`.
 
 ---
 
-## 15. Streamlit Dashboard Implementation
+## 13. Evaluation Metrics
 
-The seven-page Streamlit application (`app/Home.py`) provides: (1) Executive Overview, (2) Historical Analytics, (3) Demand Forecasting, (4) Model Comparison, (5) Peak Demand Alerts, (6) Uncertainty Analysis, and (7) Operational Insights.
+Implemented in `src/evaluation/metrics.py`:
 
----
+- **Mean Absolute Error (MAE):**
+  $$\text{MAE} = \frac{1}{n}\sum_{i=1}^{n}|y_i - \hat{y}_i|$$
+- **Root Mean Squared Error (RMSE):**
+  $$\text{RMSE} = \sqrt{\frac{1}{n}\sum_{i=1}^{n}(y_i - \hat{y}_i)^2}$$
+- **Weighted Absolute Percentage Error (WAPE):**
+  $$\text{WAPE (\%)} = \frac{\sum_{i=1}^{n}|y_i - \hat{y}_i|}{\sum_{i=1}^{n}|y_i|} \times 100$$
+- **Symmetric Mean Absolute Percentage Error (sMAPE):**
+  $$\text{sMAPE (\%)} = \frac{100}{n}\sum_{i=1}^{n}\frac{2|y_i - \hat{y}_i|}{|y_i| + |\hat{y}_i| + \epsilon}$$
+- **MAPE (Non-Zero):** Computed only on intervals where $y_i > 0$ to avoid division by zero.
 
-## 16. Limitations
-
-1. Historical data ends December 21, 2025; no live operational feed is connected.
-2. No physical vessel capacity, weather, or event covariates are available.
-3. `Prophet` is not implemented due to Windows `cmdstanpy`/C++ toolchain requirements.
-4. Statistical models were evaluated on a shorter 7-day window than full-year ML models.
-5. Automated browser E2E screenshot capture remains incomplete.
-
----
-
-## 17. Future Scope
-
-Future work includes integrating live ticketing telemetry, weather/event APIs, physical vessel capacity thresholds, `Prophet` benchmarking, and automated drift monitoring.
+Lower MAE, RMSE, WAPE, and sMAPE indicate better forecasting accuracy.
 
 ---
 
-## 18. Conclusion
+## 14. Experimental Results and Model Comparison
 
-FerryCast-AI demonstrates that strictly causal lag, rolling, and cyclical features paired with `HistGradientBoostingRegressor` and `RandomForestRegressor` deliver accurate, well-calibrated short-term ferry demand forecasts up to 2 hours ahead.
+### Sales Count Out-of-Sample Performance (2025 Test Set)
+
+| Horizon | Best Model | MAE | RMSE | WAPE (%) | Forecast Accuracy (%) |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| **H1 (15 min)** | Gradient Boosting | **12.85** | 49.21 | 29.04% | 70.96% |
+| **H2 (30 min)** | Gradient Boosting | **13.08** | 49.46 | 29.57% | 70.43% |
+| **H3 (1 hour)** | Gradient Boosting | **13.47** | 49.93 | 30.45% | 69.55% |
+| **H4 (2 hours)** | Gradient Boosting | **14.33** | 50.86 | 32.38% | 67.62% |
+
+*Table 2: Sales Count Out-of-Sample Performance (`models/evaluation_results/model_comparison.csv`).*
+
+### Redemption Count Out-of-Sample Performance (2025 Test Set)
+
+| Horizon | Best Model | MAE | RMSE | WAPE (%) | Forecast Accuracy (%) |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| **H1 (15 min)** | Random Forest | **12.80** | 49.98 | 28.70% | 71.30% |
+| **H2 (30 min)** | Random Forest | **13.09** | 50.48 | 29.35% | 70.65% |
+| **H3 (1 hour)** | Random Forest | **13.51** | 50.96 | 30.30% | 69.70% |
+| **H4 (2 hours)** | Random Forest | **14.29** | 52.01 | 32.05% | 67.95% |
+
+*Table 3: Redemption Count Out-of-Sample Performance (`models/evaluation_results/model_comparison.csv`).*
+
+![Figure 6: Out-of-Sample MAE Comparison](figures/fig06_ml_mae_comparison.png)
+*Figure 6: MAE comparison across all five models and four horizons on the 2025 test set. Tree ensembles (Gradient Boosting and Random Forest) consistently outperform Naive, Moving Average, and Linear Regression.*
+
+![Figure 7: RMSE and WAPE Comparison](figures/fig07_ml_rmse_wape_comparison.png)
+*Figure 7: RMSE and WAPE (%) across horizons for Sales Count, demonstrating graceful error growth from H1 to H4 for tree ensembles compared to sharp degradation in Naive and Linear Regression.*
 
 ---
 
-## 19. References
+## 15. Statistical Model Comparison
+
+`ARIMA(2,0,2)` and `SARIMA(1,0,1)(1,0,0,96)` were evaluated on a controlled **14-day training / 7-day January 2025 testing window** (`models/evaluation_results/statistical_comparison.csv`).
+
+| Target | Model | H1 MAE | H2 MAE | H3 MAE | H4 MAE |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| **Sales Count** | ARIMA(2,0,2) | 4.82 | 5.09 | 5.28 | 5.74 |
+| **Sales Count** | SARIMA(1,0,1)(1,0,0,96) | **4.36** | **4.71** | **4.93** | **5.29** |
+| **Redemption Count** | ARIMA(2,0,2) | 5.14 | 5.82 | 5.89 | 6.22 |
+| **Redemption Count** | SARIMA(1,0,1)(1,0,0,96) | **4.03** | **5.22** | **5.41** | **5.75** |
+
+*Table 4: Statistical Models Performance on 7-Day January 2025 Window.*
+
+![Figure 8: Statistical Model Comparison](figures/fig08_statistical_comparison.png)
+*Figure 8: ARIMA vs. SARIMA MAE across horizons on the 7-day January 2025 window. SARIMA's daily seasonal component ($s=96$) consistently reduces error.*
+
+> **Important Limitation:** Because statistical models were evaluated on a 7-day winter window (January 2025) rather than the full 2025 year, their MAE values cannot be directly compared to the full-year ML MAE values.
+
+---
+
+## 16. Prediction Intervals and Uncertainty Analysis
+
+Using `src/evaluation/uncertainty.py`, calibration residuals $e_i = y_i - \hat{y}_i$ on the 2024 calibration set are used to compute empirical quantiles $q_{\text{low}}$ ($\alpha/2 = 0.05$) and $q_{\text{high}}$ ($1 - \alpha/2 = 0.95$) for a **90% intended coverage** level. Prediction bounds are $\text{clip}(\hat{y} + q_{\text{low}}, 0, \infty)$ and $\text{clip}(\hat{y} + q_{\text{high}}, 0, \infty)$.
+
+| Target (Best Model) | H1 Coverage / Width | H2 Coverage / Width | H3 Coverage / Width | H4 Coverage / Width |
+| :--- | :---: | :---: | :---: | :---: |
+| **Sales (GradientBoosting)** | 89.57% / 44.70 | 89.54% / 45.90 | 89.56% / 46.93 | 89.42% / 51.94 |
+| **Redemption (RandomForest)** | 88.91% / 43.80 | 88.96% / 44.50 | 88.67% / 45.94 | 88.81% / 50.26 |
+
+*Table 5: 90% Prediction Interval Empirical Coverage and Mean Width (`models/evaluation_results/uncertainty_summary.csv`).*
+
+![Figure 9: Uncertainty Coverage and Width](figures/fig09_uncertainty_coverage_width.png)
+*Figure 9: Empirical coverage (%) remains close to the 90% target across all horizons, while mean interval width widens appropriately from H1 to H4.*
+
+> **Note:** Empirical coverage is a measured historical test-period result, not a guarantee of future coverage.
+
+---
+
+## 17. Rolling-Origin Validation
+
+To assess seasonal stability across 2025, `GradientBoosting` was evaluated using rolling-origin quarterly folds (`2025-Q1` through `2025-Q4`) in `models/evaluation_results/rolling_validation.csv`.
+
+![Figure 10: Rolling-Origin Quarterly Validation](figures/fig10_rolling_validation_2025.png)
+*Figure 10: Quarterly MAE across 2025-Q1 to 2025-Q4. Error is lowest in winter (Q1/Q4) when demand volume is low and highest in summer (Q3) during peak tourist season.*
+
+---
+
+## 18. Streamlit Dashboard and Implementation
+
+The interactive dashboard (`app/Home.py` and `app/pages/`) provides seven specialized pages:
+
+1. **Executive Overview (`01_Executive_Overview.py`):** KPIs, dataset summary, and best-model highlights.
+2. **Historical Analytics (`02_Historical_Analytics.py`):** Interactive time-series plots and hourly/daily heatmaps.
+3. **Demand Forecasting (`03_Demand_Forecasting.py`):** Multi-horizon forecasts with 90% prediction intervals.
+4. **Model Comparison (`04_Model_Comparison.py`):** Side-by-side MAE, RMSE, WAPE, and sMAPE comparisons.
+5. **Peak Demand Alerts (`05_Peak_Demand_Alerts.py`):** Percentile-based alert levels (Normal, Elevated, High, Critical).
+6. **Uncertainty Analysis (`06_Uncertainty_Analysis.py`):** Coverage and interval width diagnostics.
+7. **Operational Insights (`07_Operational_Insights.py`):** Staffing and queue-management recommendations.
+
+| Home | Executive Overview | Historical Analytics | Demand Forecasting |
+| :---: | :---: | :---: | :---: |
+| ![Home](screenshots/01_home.png) | ![Executive Overview](screenshots/02_executive_overview.png) | ![Historical Analytics](screenshots/03_historical_analytics.png) | ![Demand Forecasting](screenshots/04_demand_forecasting.png) |
+
+| Model Comparison | Peak Demand Alerts | Uncertainty Analysis | Operational Insights |
+| :---: | :---: | :---: | :---: |
+| ![Model Comparison](screenshots/05_model_comparison.png) | ![Peak Demand Alerts](screenshots/06_peak_demand_alerts.png) | ![Uncertainty Analysis](screenshots/07_uncertainty_analysis.png) | ![Operational Insights](screenshots/08_operational_insights.png) |
+
+---
+
+## 19. Technology Stack
+
+Python 3.11+, Pandas, NumPy, Scikit-learn, Statsmodels, Streamlit, Plotly, Joblib, and Pytest (verified against `requirements.txt`).
+
+---
+
+## 20. Testing and Validation
+
+Automated unit tests (`tests/`) verify data processing, feature engineering, forecasting, and metrics:
+```powershell
+python -m pytest -q
+```
+**Latest Result:** `6 passed in 4.45s` with `0` warnings.
+
+---
+
+## 21. Discussion
+
+Tree-based ensembles (`GradientBoosting` for Sales Count, `RandomForest` for Redemption Count) consistently outperformed linear and heuristic baselines across all four horizons. Error increased gradually from H1 to H4, reflecting growing uncertainty over longer lead times. Residual-calibrated 90% prediction intervals provided well-calibrated uncertainty bounds (~88.7%–89.6% empirical coverage).
+
+---
+
+## 22. Limitations
+
+- Historical dataset ends on **December 21, 2025**; no live transaction feed is integrated.
+- No real-time vessel capacity or crew schedule integration; peak alerts use historical statistical percentiles.
+- Prediction intervals are empirical historical estimates, not guaranteed bounds.
+- `Prophet` and `XGBoost` are not implemented.
+
+---
+
+## 23. Future Scope
+
+- Live ticketing API integration for continuous 15-minute inference.
+- Automated retraining pipelines and drift monitoring.
+- Integration of weather forecasts, holidays, and vessel capacity limits.
+
+---
+
+## 24. Conclusion
+
+FerryCast-AI demonstrates a complete, leakage-free machine learning and statistical forecasting pipeline for short-term ferry ticket demand. By combining 15-minute regularization, lag/rolling/temporal features, multi-model benchmarking, empirical 90% prediction intervals, and a 7-page Streamlit dashboard, the system provides transparent and actionable operational foresight.
+
+---
+
+## 25. References
 
 [1] City of Toronto Open Data, "Toronto Island Ferry Ticket Counts," Dataset (`Toronto Island Ferry Tickets.csv`), 2015–2025.  
 [2] G. E. P. Box, G. M. Jenkins, G. C. Reinsel, and G. M. Ljung, *Time Series Analysis: Forecasting and Control*, 5th ed. Hoboken, NJ, USA: John Wiley & Sons, 2015.  
-[3] L. Breiman, "Random forests," *Machine Learning*, vol. 45, no. 1, pp. 5–32, Oct. 2001.  
-[4] J. H. Friedman, "Greedy function approximation: A gradient boosting machine," *Annals of Statistics*, vol. 29, no. 5, pp. 1189–1232, Oct. 2001.  
-[5] F. Pedregosa et al., "Scikit-learn: Machine learning in Python," *J. Mach. Learn. Res.*, vol. 12, pp. 2825–2830, 2011.  
-[6] S. Seabold and J. Perktold, "Statsmodels: Econometric and statistical modeling with Python," in *Proc. 9th Python in Science Conf.*, 2010, pp. 92–96.  
-[7] R. J. Hyndman and G. Athanasopoulos, *Forecasting: Principles and Practice*, 3rd ed. Melbourne, Australia: OTexts, 2021.  
+[3] L. Breiman, "Random forests," *Machine Learning*, vol. 45, no. 1, pp. 5–32, Oct. 2001, doi: 10.1023/A:1010933404324.  
+[4] J. H. Friedman, "Greedy function approximation: A gradient boosting machine," *Annals of Statistics*, vol. 29, no. 5, pp. 1189–1232, Oct. 2001, doi: 10.1214/aos/1013203451.  
+[5] F. Pedregosa et al., "Scikit-learn: Machine learning in Python," *Journal of Machine Learning Research*, vol. 12, pp. 2825–2830, 2011.  
+[6] S. Seabold and J. Perktold, "Statsmodels: Econometric and statistical modeling with Python," in *Proc. 9th Python in Science Conf. (SciPy)*, 2010, pp. 92–96.  
+[7] R. J. Hyndman and G. Athanasopoulos, *Forecasting: Principles and Practice*, 3rd ed. Melbourne, Australia: OTexts, 2021. [Online]. Available: https://otexts.com/fpp3/  
 [8] V. Vovk, A. Gammerman, and G. Shafer, *Algorithmic Learning in a Random World*. New York, NY, USA: Springer, 2005.  
 
 ---
 
-## 20. Appendix
+## 26. Appendices — Glossary of Technical Terms
 
-- **Reproducibility:** `python -m src.data.data_cleaning`, `python -m src.models.model_trainer`, `python -m pytest -q`, `python -m streamlit run app/Home.py`.
-- **Environment:** Python `3.11.9`, `pandas 3.1.2`, `scikit-learn 1.9.1`, `statsmodels 0.15.0`, `streamlit 1.68.0`.
+- **MAE (Mean Absolute Error):** Average absolute difference between predicted and actual ticket counts.
+- **RMSE (Root Mean Squared Error):** Square root of average squared errors; penalizes large errors more heavily than MAE.
+- **WAPE (Weighted Absolute Percentage Error):** Total absolute error divided by total actual demand, expressed as a percentage.
+- **Lag Feature:** A past observation from $k$ intervals earlier used as an input feature.
+- **Rolling Average:** Mean of the most recent $w$ intervals, capturing short-term demand momentum.
+- **Calibration:** Using held-out validation residuals (2024) to estimate prediction interval bounds.
+- **Forecast Horizon:** How far into the future a prediction is made (H1 = 15 min, H2 = 30 min, H3 = 1 hr, H4 = 2 hr).
+- **Prediction Interval:** A range (lower to upper bound) expected to contain the true future value with a specified probability (90%).

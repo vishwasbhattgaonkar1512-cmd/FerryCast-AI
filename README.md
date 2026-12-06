@@ -347,13 +347,14 @@ In addition to unit tests, model generalization was validated using:
 
 ---
 
-## 📄 Research Paper and Documentation
+## 📄 Research Paper & Technical Documentation
 
-- 📘 [Read the Complete Research Paper (PDF)](https://github.com/vishwasbhattgaonkar1512-cmd/FerryCast-AI/blob/main/reports/research_paper.pdf)
-- 📝 [Read the Executive Summary](https://github.com/vishwasbhattgaonkar1512-cmd/FerryCast-AI/blob/main/reports/executive_summary.md)
-- 📄 [Research Paper Source (Markdown)](reports/research_paper.md)
-- 📚 [References](reports/references.md)
-- 🖼️ [Figure Sources](reports/figure_sources.md)
+The complete **FerryCast-AI** research paper documents the full methodology, exploratory data analysis with 10 analytical figures, leakage-free feature engineering, 7-model benchmarking, 90% empirical prediction intervals, rolling-origin quarterly validation, and 7-page Streamlit dashboard:
+
+- 📘 **[Read the Complete Research Paper (PDF)](https://github.com/vishwasbhattgaonkar1512-cmd/FerryCast-AI/blob/main/reports/research_paper.pdf)**
+- 📄 **[Read the Research Paper Source (Markdown)](https://github.com/vishwasbhattgaonkar1512-cmd/FerryCast-AI/blob/main/reports/research_paper.md)**
+- 📝 **[Read the Executive Summary](https://github.com/vishwasbhattgaonkar1512-cmd/FerryCast-AI/blob/main/reports/executive_summary.md)**
+- 📚 [References](reports/references.md) • 🖼️ [Figure Sources](reports/figure_sources.md)
 
 ---
 
